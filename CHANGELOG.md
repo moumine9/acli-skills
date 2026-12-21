@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A bare `401` no longer counts as an auth error: it matched work item keys such as `PROJ-401`.
 - The hook ignores commands other than `acli`, for manual installs that lack the `if` filter, and runs with `set -euo pipefail`. It checks for `jq` and warns when it is missing.
 
+### Added
+
+- A GitHub Actions workflow that runs ShellCheck on every tracked shell script.
+
 ## [1.1.3] - 2026-11-09
 
 ### Changed
