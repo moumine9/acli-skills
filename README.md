@@ -11,6 +11,7 @@ Five skills cover the main Jira workflows — authenticating, searching issues a
 - `acli` (Atlassian CLI) installed
 - Claude Code installed
 - A Jira Cloud account
+- `jq`, for the auth guard hook (without it the hook only prints a warning)
 
 ---
 
@@ -54,7 +55,7 @@ Check the current session:
 acli jira auth status
 ```
 
-The `acli-auth-guard.sh` hook detects authentication errors in command output and injects context so Claude can prompt you to log in again.
+The `acli-auth-guard.sh` hook detects authentication errors in the output of an `acli` command, or in its error when the command fails, and injects context so Claude can prompt you to log in again.
 
 ---
 
@@ -118,7 +119,7 @@ cp hooks/acli-auth-guard.sh ~/.claude/hooks/
 chmod +x ~/.claude/hooks/acli-auth-guard.sh
 ```
 
-Add the following entry to `~/.claude/settings.json` under `hooks.PostToolUse`:
+Add the following entry to `~/.claude/settings.json` under both `hooks.PostToolUse` and `hooks.PostToolUseFailure`, so the hook also sees commands that exit with an error:
 
 ```json
 {
@@ -126,6 +127,7 @@ Add the following entry to `~/.claude/settings.json` under `hooks.PostToolUse`:
   "hooks": [
     {
       "type": "command",
+      "if": "Bash(acli *)",
       "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/acli-auth-guard.sh\""
     }
   ]
@@ -181,7 +183,7 @@ All listed skills can be invoked automatically when relevant.
 |---|---|---|
 | acli-auth-guard.sh | PostToolUse + PostToolUseFailure (Bash) | Detects auth errors in `acli` output and injects context prompting Claude to offer re-authentication |
 
-The hook uses an `if: "Bash(acli *)"` condition so it only spawns when an `acli` command is involved, not on every Bash call.
+The hook uses an `if: "Bash(acli *)"` condition so it only spawns when an `acli` command is involved, not on every Bash call, and checks the command again itself. It reads `tool_response` (stdout and stderr) after a successful call and `error` after a failed one, and answers with `hookSpecificOutput.additionalContext`. It needs `jq`; without it the hook exits with a warning and does nothing else. A bare `401` is not treated as an auth error, since work item keys such as `PROJ-401` contain it.
 
 ### Settings
 
